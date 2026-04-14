@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reporte Performance — Paz Cornú · Abr 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --blue: #185FA5;
+    --blue-light: #E6F1FB;
+    --teal: #1D9E75;
+    --teal-light: #E1F5EE;
+    --purple: #534AB7;
+    --purple-light: #EEEDFE;
+    --amber: #BA7517;
+    --amber-light: #FAEEDA;
+    --red: #A32D2D;
+    --red-light: #FCEBEB;
+    --gray: #5F5E5A;
+    --gray-light: #F1EFE8;
+    --border: #D3D1C7;
+    --text: #2C2C2A;
+    --text-muted: #888780;
+    --white: #ffffff;
+    --bg: #F7F6F2;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+    padding: 28px 48px 0;
+  }
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+  }
+  .brand {
+    font-family: 'DM Serif Display', serif;
+    font-size: 28px;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+  .brand span { color: var(--blue); }
+  .period-badge {
+    background: var(--gray-light);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 16px;
+    font-size: 12px;
+    color: var(--gray);
+    font-weight: 500;
+  }
+  .source-tag {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex;
+    gap: 0;
+    margin-top: 4px;
+  }
+  .tab {
+    padding: 12px 24px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    background: none;
+    border: none;
+    border-bottom: 2.5px solid transparent;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+    letter-spacing: 0.01em;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); border-bottom-color: var(--blue); }
+
+  /* ── CONTENT ── */
+  .content {
+    padding: 36px 48px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ── METRIC GRID ── */
+  .metric-grid {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+  .metric-grid-4 { grid-template-columns: repeat(4, 1fr); }
+  .metric-grid-3 { grid-template-columns: repeat(3, 1fr); }
+
+  .metric-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 22px;
+    position: relative;
+    overflow: hidden;
+  }
+  .metric-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: var(--blue);
+  }
+  .metric-card.teal::before { background: var(--teal); }
+  .metric-card.purple::before { background: var(--purple); }
+  .metric-card.red::before { background: var(--red); }
+  .metric-card.amber::before { background: var(--amber); }
+
+  .metric-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+  }
+  .metric-value {
+    font-family: 'DM Serif Display', serif;
+    font-size: 28px;
+    color: var(--text);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .metric-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* ── SECTION TITLE ── */
+  .section-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 12px;
+    margin-top: 32px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── CHART CONTAINERS ── */
+  .chart-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+  .chart-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 16px;
+  }
+  .chart-wrap { position: relative; width: 100%; }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .three-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  /* ── ALERTS ── */
+  .alert {
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    line-height: 1.6;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .alert-icon {
+    font-size: 16px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .alert.warn { background: var(--amber-light); color: #5a3a00; }
+  .alert.danger { background: var(--red-light); color: var(--red); }
+  .alert b { font-weight: 600; }
+
+  /* ── COMPARISON TABLE ── */
+  .comp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .comp-table th {
+    background: var(--text);
+    color: var(--white);
+    padding: 10px 14px;
+    text-align: left;
+    font-weight: 500;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .comp-table th:first-child { border-radius: 8px 0 0 0; }
+  .comp-table th:last-child { border-radius: 0 8px 0 0; }
+  .comp-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+  .comp-table tr:nth-child(even) td { background: var(--gray-light); }
+  .comp-table tr:last-child td { border-bottom: none; }
+  .comp-table tr:last-child td:first-child { border-radius: 0 0 0 8px; }
+  .comp-table tr:last-child td:last-child { border-radius: 0 0 8px 0; }
+
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+  .badge-err { background: var(--red-light); color: var(--red); }
+  .badge-warn { background: var(--amber-light); color: var(--amber); }
+  .badge-ok { background: var(--teal-light); color: var(--teal); }
+
+  /* ── NEXT STEPS ── */
+  .steps-list { list-style: none; }
+  .step-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .step-item:last-child { border-bottom: none; }
+  .step-num {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--blue);
+    color: var(--white);
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .step-num.urgent { background: var(--red); }
+  .step-content { flex: 1; }
+  .step-title { font-weight: 500; font-size: 13px; margin-bottom: 2px; }
+  .step-meta { font-size: 11px; color: var(--text-muted); }
+
+  /* ── FUNNEL VISUAL ── */
+  .funnel-steps {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin-bottom: 8px;
+  }
+  .funnel-step {
+    flex: 1;
+    background: var(--blue-light);
+    border: 1px solid #B5D4F4;
+    padding: 12px 10px;
+    text-align: center;
+    position: relative;
+    border-radius: 0;
+  }
+  .funnel-step:first-child { border-radius: 8px 0 0 8px; background: var(--blue); border-color: var(--blue); }
+  .funnel-step:first-child .fs-num { color: white; }
+  .funnel-step:first-child .fs-label { color: rgba(255,255,255,0.85); }
+  .funnel-step:last-child { border-radius: 0 8px 8px 0; }
+  .fs-num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 20px;
+    color: var(--blue);
+    display: block;
+  }
+  .fs-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    display: block;
+    margin-top: 2px;
+  }
+  .fs-pct {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--red);
+    margin-top: 4px;
+    display: block;
+  }
+  .fs-pct.ok { color: var(--teal); }
+
+  /* ── LEGEND ── */
+  .legend {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* ── FOOTER ── */
+  .footer {
+    border-top: 1px solid var(--border);
+    background: var(--white);
+    padding: 20px 48px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 48px;
+  }
+  .footer-brand { font-weight: 600; color: var(--text); }
+
+  @media (max-width: 900px) {
+    .header, .content, .footer { padding-left: 20px; padding-right: 20px; }
+    .metric-grid-4 { grid-template-columns: 1fr 1fr; }
+    .metric-grid-3 { grid-template-columns: 1fr 1fr; }
+    .two-col, .three-col { grid-template-columns: 1fr; }
+    .funnel-steps { flex-direction: column; }
+    .funnel-step:first-child { border-radius: 8px 8px 0 0; }
+    .funnel-step:last-child { border-radius: 0 0 8px 8px; }
+  }
+
+  @media print {
+    .tabs { display: none; }
+    .panel { display: block !important; page-break-after: always; }
+    body { background: white; }
+    .header { border-bottom: 2px solid var(--text); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="brand">Paz <span>Cornú</span> — Performance</div>
+      <div class="source-tag">Tiendanube CSV + Google Analytics 4 &nbsp;·&nbsp; 15 mar – 14 abr 2026</div>
+    </div>
+    <div style="text-align:right;">
+      <div class="period-badge">Abr 2026</div>
+      <div class="source-tag" style="margin-top:6px;">Preparado por <strong>Merco Digital</strong></div>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('tn', this)">Tiendanube</button>
+    <button class="tab" onclick="switchTab('ga4', this)">Google Analytics 4</button>
+    <button class="tab" onclick="switchTab('cross', this)">Cruce &amp; Brechas</button>
+    <button class="tab" onclick="switchTab('steps', this)">Próximos pasos</button>
+  </div>
+</div>
+
+<div class="content">
+
+  <!-- ══════════════════════════════════════════
+       PESTAÑA 1: TIENDANUBE
+  ══════════════════════════════════════════ -->
+  <div id="panel-tn" class="panel active">
+
+    <div class="metric-grid metric-grid-4">
+      <div class="metric-card teal">
+        <div class="metric-label">Facturación total</div>
+        <div class="metric-value">$14,2M</div>
+        <div class="metric-sub">ARS · 53 órdenes</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Ticket promedio</div>
+        <div class="metric-value">$267k</div>
+        <div class="metric-sub">ARS por orden</div>
+      </div>
+      <div class="metric-card purple">
+        <div class="metric-label">Ítems / orden</div>
+        <div class="metric-value">1,83</div>
+        <div class="metric-sub">líneas de producto</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Compradores únicos</div>
+        <div class="metric-value">50</div>
+        <div class="metric-sub">emails distintos</div>
+      </div>
+    </div>
+
+    <div class="section-title">Top 10 productos por revenue</div>
+    <div class="chart-card">
+      <div class="chart-title">Revenue por producto ($k ARS)</div>
+      <div class="chart-wrap" style="height:320px;">
+        <canvas id="tnTop" role="img" aria-label="Top 10 productos por revenue"></canvas>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="chart-card">
+        <div class="chart-title">Distribución de tickets</div>
+        <div class="chart-wrap" style="height:220px;">
+          <canvas id="tnDist" role="img" aria-label="Distribución de tickets"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Medios de pago</div>
+        <div class="legend">
+          <span class="legend-item"><span class="legend-dot" style="background:#185FA5;"></span>Tarjeta crédito (77%)</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#1D9E75;"></span>Transferencia (23%)</span>
+        </div>
+        <div class="chart-wrap" style="height:185px;">
+          <canvas id="tnPago" role="img" aria-label="Medios de pago"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="alert warn">
+      <span class="alert-icon">&#9888;</span>
+      <div><b>Contexto Argentina:</b> El 77% de las ventas se pagan con tarjeta en cuotas. El ticket promedio de $267k ARS refleja el efecto de cuotas sin interés como palanca de compra. Mantener opciones de financiación activas es crítico para la conversión.</div>
+    </div>
+
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       PESTAÑA 2: GA4
+  ══════════════════════════════════════════ -->
+  <div id="panel-ga4" class="panel">
+
+    <div class="metric-grid metric-grid-4">
+      <div class="metric-card">
+        <div class="metric-label">Ingresos GA4</div>
+        <div class="metric-value">$8,8M</div>
+        <div class="metric-sub">ARS reportados</div>
+      </div>
+      <div class="metric-card teal">
+        <div class="metric-label">Compradores</div>
+        <div class="metric-value">39</div>
+        <div class="metric-sub">37 nuevos (95%)</div>
+      </div>
+      <div class="metric-card purple">
+        <div class="metric-label">CVR sesión→compra</div>
+        <div class="metric-value">0,20%</div>
+        <div class="metric-sub">27 compras / 13.237</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Tráfico mobile</div>
+        <div class="metric-value">81%</div>
+        <div class="metric-sub">vs 17% desktop</div>
+      </div>
+    </div>
+
+    <div class="section-title">Funnel completo — sesión a compra</div>
+    <div class="chart-card">
+      <div class="funnel-steps">
+        <div class="funnel-step">
+          <span class="fs-num">13.237</span>
+          <span class="fs-label">Inicio sesión</span>
+          <span class="fs-pct ok">100%</span>
+        </div>
+        <div class="funnel-step">
+          <span class="fs-num">7.529</span>
+          <span class="fs-label">Ver producto</span>
+          <span class="fs-pct">-43,1%</span>
+        </div>
+        <div class="funnel-step">
+          <span class="fs-num">245</span>
+          <span class="fs-label">Add to cart</span>
+          <span class="fs-pct">-96,7% &#9888;</span>
+        </div>
+        <div class="funnel-step">
+          <span class="fs-num">74</span>
+          <span class="fs-label">Checkout</span>
+          <span class="fs-pct">-69,8%</span>
+        </div>
+        <div class="funnel-step">
+          <span class="fs-num">27</span>
+          <span class="fs-label">Compra</span>
+          <span class="fs-pct ok">36,5%</span>
+        </div>
+      </div>
+      <p style="font-size:11px;color:var(--text-muted);margin-top:8px;">El paso producto→carrito es el cuello de botella crítico: solo 3,3% de los que ven un producto lo agregan al carrito.</p>
+    </div>
+
+    <div class="two-col">
+      <div class="chart-card">
+        <div class="chart-title">Funnel de checkout (4 pasos)</div>
+        <div class="chart-wrap" style="height:220px;">
+          <canvas id="ga4Checkout" role="img" aria-label="Funnel de checkout"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Compras por categoría GA4</div>
+        <div class="chart-wrap" style="height:220px;">
+          <canvas id="ga4Cats" role="img" aria-label="Compras por categoría GA4"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">Dispositivos — funnel por device</div>
+    <div class="chart-card">
+      <div class="legend">
+        <span class="legend-item"><span class="legend-dot" style="background:#185FA5;"></span>Mobile</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#534AB7;"></span>Desktop</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#1D9E75;"></span>Tablet</span>
+      </div>
+      <div class="chart-wrap" style="height:220px;">
+        <canvas id="ga4Devices" role="img" aria-label="Funnel por dispositivo"></canvas>
+      </div>
+    </div>
+
+    <div class="alert danger">
+      <span class="alert-icon">&#9888;</span>
+      <div><b>Tracking roto — categoría (not set):</b> El 44,9% de las compras y el 38,6% del revenue ($3,4M ARS) no tienen categoría asignada en GA4. El campo <code>item_category</code> en el dataLayer de Tiendanube no está seteado para parte del catálogo.</div>
+    </div>
+
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       PESTAÑA 3: CRUCE Y BRECHAS
+  ══════════════════════════════════════════ -->
+  <div id="panel-cross" class="panel">
+
+    <div class="metric-grid metric-grid-3">
+      <div class="metric-card red">
+        <div class="metric-label">Brecha de revenue</div>
+        <div class="metric-value" style="color:var(--red);">-$5,4M</div>
+        <div class="metric-sub">GA4 sub-registra vs CSV</div>
+      </div>
+      <div class="metric-card red">
+        <div class="metric-label">Brecha compradores</div>
+        <div class="metric-value" style="color:var(--red);">53 vs 39</div>
+        <div class="metric-sub">CSV captura 14 más</div>
+      </div>
+      <div class="metric-card amber">
+        <div class="metric-label">CVR sesión→compra</div>
+        <div class="metric-value" style="color:var(--amber);">0,20%</div>
+        <div class="metric-sub">muy bajo para e-comm</div>
+      </div>
+    </div>
+
+    <div class="section-title">Comparativo fuente por fuente</div>
+    <div class="chart-card" style="padding:0;overflow:hidden;">
+      <table class="comp-table">
+        <thead>
+          <tr>
+            <th>Métrica</th>
+            <th>CSV Tiendanube</th>
+            <th>Google Analytics 4</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Ingresos totales</td><td>$14,2M ARS</td><td>$8,8M ARS</td><td><span class="badge badge-err">Brecha -38%</span></td></tr>
+          <tr><td>Órdenes / compradores</td><td>53</td><td>39</td><td><span class="badge badge-err">-14 en GA4</span></td></tr>
+          <tr><td>Ticket promedio</td><td>$267.886</td><td>~$225.000</td><td><span class="badge badge-warn">Dif. -16%</span></td></tr>
+          <tr><td>CVR sesión→compra</td><td>—</td><td>0,20%</td><td><span class="badge badge-warn">Muy bajo</span></td></tr>
+          <tr><td>Abandono checkout paso 1</td><td>—</td><td>28,4%</td><td><span class="badge badge-warn">Mejorable</span></td></tr>
+          <tr><td>Tráfico mobile</td><td>—</td><td>81%</td><td><span class="badge badge-ok">Dominante</span></td></tr>
+          <tr><td>Categorías sin tag</td><td>—</td><td>44,9% de compras</td><td><span class="badge badge-err">Tracking roto</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section-title">Revenue por categoría — GA4</div>
+    <div class="chart-card">
+      <div class="chart-title">Ingresos por categoría ($k ARS) — incluye (not set)</div>
+      <div class="chart-wrap" style="height:240px;">
+        <canvas id="crossCats" role="img" aria-label="Revenue por categoría GA4"></canvas>
+      </div>
+    </div>
+
+    <div class="section-title">Causas probables de la brecha</div>
+    <div class="chart-card" style="padding:0;overflow:hidden;">
+      <table class="comp-table">
+        <thead>
+          <tr>
+            <th>Causa</th>
+            <th>Probabilidad</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Ventas por WhatsApp / links directos sin sesión GA4</td><td><span class="badge badge-err">Alta</span></td><td>Implementar Conversions API</td></tr>
+          <tr><td>Bloqueo de scripts GA4 por adblockers en mobile</td><td><span class="badge badge-err">Alta</span></td><td>Server-side tagging</td></tr>
+          <tr><td>Tag de conversión no dispara en todos los canales</td><td><span class="badge badge-warn">Media</span></td><td>Auditar disparo del tag</td></tr>
+          <tr><td>Ventas offline (punto de venta físico)</td><td><span class="badge badge-warn">Media</span></td><td>Confirmar si usa PDV</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       PESTAÑA 4: PRÓXIMOS PASOS
+  ══════════════════════════════════════════ -->
+  <div id="panel-steps" class="panel">
+
+    <div class="section-title">Acciones prioritarias</div>
+    <div class="chart-card" style="padding: 8px 24px;">
+      <ul class="steps-list">
+        <li class="step-item">
+          <div class="step-num urgent">1</div>
+          <div class="step-content">
+            <div class="step-title">Corregir <code>item_category</code> en dataLayer de Tiendanube</div>
+            <div class="step-meta">Urgente · Impacto: Tracking · El 44,9% de compras sin categoría hace inútil cualquier análisis por segmento de producto.</div>
+          </div>
+        </li>
+        <li class="step-item">
+          <div class="step-num urgent">2</div>
+          <div class="step-content">
+            <div class="step-title">Auditar disparo del tag de compra en todos los canales</div>
+            <div class="step-meta">Urgente · Impacto: Medición · Verificar que el evento <code>purchase</code> dispare en mobile, desktop, y canales externos.</div>
+          </div>
+        </li>
+        <li class="step-item">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <div class="step-title">Optimizar fichas de producto en mobile (add-to-cart CVR)</div>
+            <div class="step-meta">Alta prioridad · Impacto: Conversión · Solo el 3,3% de los usuarios que ven un producto lo agregan al carrito. Hipótesis: precio percibido, falta de urgencia, fichas débiles en mobile.</div>
+          </div>
+        </li>
+        <li class="step-item">
+          <div class="step-num">4</div>
+          <div class="step-content">
+            <div class="step-title">Implementar remarketing a abandonadores de carrito</div>
+            <div class="step-meta">Alta prioridad · Impacto: Revenue · 171 usuarios iniciaron checkout y no compraron. Con un ticket de $267k, recuperar el 10% = +$4,5M ARS/mes.</div>
+          </div>
+        </li>
+        <li class="step-item">
+          <div class="step-num">5</div>
+          <div class="step-content">
+            <div class="step-title">Activar Google Shopping desde Tiendanube</div>
+            <div class="step-meta">Prioridad media · Impacto: Tráfico · Canal desconectado. Tiendanube ofrece integración nativa con Google Merchant Center.</div>
+          </div>
+        </li>
+        <li class="step-item">
+          <div class="step-num">6</div>
+          <div class="step-content">
+            <div class="step-title">Trackear ventas por WhatsApp y canales directos</div>
+            <div class="step-meta">Prioridad media · Impacto: Atribución · Parte de la brecha de $5,4M entre CSV y GA4 puede explicarse por ventas que no pasan por sesión web.</div>
+          </div>
+        </li>
+      </ul>
+    </div>
+
+    <div class="section-title">Resumen ejecutivo</div>
+    <div class="two-col">
+      <div class="chart-card">
+        <div class="chart-title" style="color:var(--teal);">Lo que está funcionando</div>
+        <ul style="list-style:none;font-size:13px;line-height:2;">
+          <li>&#10003; &nbsp;Ticket promedio alto: $267k ARS</li>
+          <li>&#10003; &nbsp;95% compradores nuevos (adquisición activa)</li>
+          <li>&#10003; &nbsp;Checkout convierte bien al 36,5% de quienes llegan</li>
+          <li>&#10003; &nbsp;Mobile domina con coherencia (81% en todo el funnel)</li>
+          <li>&#10003; &nbsp;Tarjeta en cuotas como palanca activa (77%)</li>
+        </ul>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title" style="color:var(--red);">Lo que hay que resolver</div>
+        <ul style="list-style:none;font-size:13px;line-height:2;">
+          <li>&#10007; &nbsp;Tracking roto: 44,9% compras sin categoría</li>
+          <li>&#10007; &nbsp;CVR producto→carrito del 3,3% (muy bajo)</li>
+          <li>&#10007; &nbsp;Brecha GA4 vs CSV del 38% ($5,4M sin trackear)</li>
+          <li>&#10007; &nbsp;TikTok, WA Business y Google sin conectar</li>
+          <li>&#10007; &nbsp;28,4% abandono en paso 1 del checkout</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<div class="footer">
+  <div>
+    <span class="footer-brand">Merco Digital</span> &nbsp;·&nbsp; mercodigital.com
+  </div>
+  <div>Reporte mensual &nbsp;·&nbsp; Paz Cornú &nbsp;·&nbsp; 15/03/2026 – 14/04/2026</div>
+</div>
+
+<script>
+function switchTab(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+const C = {
+  blue: '#185FA5', teal: '#1D9E75', purple: '#534AB7',
+  amber: '#BA7517', red: '#A32D2D', gray: '#888780',
+  blueL: '#85B7EB', tealL: '#5DCAA5', purpleL: '#AFA9EC',
+  grid: 'rgba(0,0,0,0.06)', text: '#5F5E5A'
+};
+
+const baseOpts = (horiz=false) => ({
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: { legend: { display: false } },
+  scales: {
+    x: { ticks: { color: C.text, font:{size:11} }, grid: horiz ? {color:C.grid} : {display:false} },
+    y: { ticks: { color: C.text, font:{size:11} }, grid: horiz ? {display:false} : {color:C.grid} }
+  }
+});
+
+// TN Top 10
+new Chart(document.getElementById('tnTop'), {
+  type: 'bar',
+  data: {
+    labels: ['Vestido Lisboa','Vestido Mallorca','Pantalón Carter Stone','Camisa Friday','Saco Manhattan','Tapado Lupin','Saco Jagger','Jogger Friday','Saco Empire','Pantalon Malvia'].reverse(),
+    datasets: [{ data: [1588,1024,570,500,465,450,410,380,310,295].reverse(), backgroundColor: C.teal, borderRadius: 4 }]
+  },
+  options: { ...baseOpts(true), indexAxis: 'y',
+    scales: {
+      x: { ticks: { color: C.text, font:{size:11}, callback: v => '$'+v+'k' }, grid: {color:C.grid} },
+      y: { ticks: { color: C.text, font:{size:11} }, grid: {display:false} }
+    }
+  }
+});
+
+// TN distribución tickets
+new Chart(document.getElementById('tnDist'), {
+  type: 'bar',
+  data: {
+    labels: ['< $100k','$100k–200k','$200k–300k','$300k–500k','> $500k'],
+    datasets: [{ data: [8,22,8,7,8], backgroundColor: C.purple, borderRadius: 4 }]
+  },
+  options: { ...baseOpts(),
+    scales: {
+      x: { ticks: { color: C.text, font:{size:10} }, grid: {display:false} },
+      y: { ticks: { color: C.text, font:{size:11}, stepSize:5 }, grid: {color:C.grid} }
+    }
+  }
+});
+
+// TN medio de pago
+new Chart(document.getElementById('tnPago'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Tarjeta de crédito','Transferencia'],
+    datasets: [{ data: [41,12], backgroundColor: [C.blue, C.teal], borderWidth: 0 }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, cutout: '62%',
+    plugins: { legend: { display: false } }
+  }
+});
+
+// GA4 Checkout funnel
+new Chart(document.getElementById('ga4Checkout'), {
+  type: 'bar',
+  data: {
+    labels: ['Iniciar compra','Añadir envío','Método pago','Comprar'],
+    datasets: [{ data: [81,58,40,28], backgroundColor: C.purple, borderRadius: 4 }]
+  },
+  options: { ...baseOpts(),
+    scales: {
+      x: { ticks: { color: C.text, font:{size:10} }, grid: {display:false} },
+      y: { ticks: { color: C.text, font:{size:11} }, grid: {color:C.grid} }
+    }
+  }
+});
+
+// GA4 Categorías
+new Chart(document.getElementById('ga4Cats'), {
+  type: 'bar',
+  data: {
+    labels: ['(not set)','Tienda','New In','Fiesta','Last Chance'],
+    datasets: [{ data: [31,29,5,2,2], backgroundColor: [C.red, C.blue, C.blueL, C.blueL, C.blueL], borderRadius: 4 }]
+  },
+  options: { ...baseOpts(),
+    scales: {
+      x: { ticks: { color: C.text, font:{size:10} }, grid: {display:false} },
+      y: { ticks: { color: C.text, font:{size:11} }, grid: {color:C.grid} }
+    }
+  }
+});
+
+// GA4 Devices
+new Chart(document.getElementById('ga4Devices'), {
+  type: 'bar',
+  data: {
+    labels: ['Inicio sesión','Ver producto','Add to cart','Checkout','Compra'],
+    datasets: [
+      { label: 'Mobile', data: [9663,5201,211,62,24], backgroundColor: C.blue, borderRadius: 3 },
+      { label: 'Desktop', data: [3518,2284,31,11,2], backgroundColor: C.purple, borderRadius: 3 },
+      { label: 'Tablet', data: [59,24,3,1,1], backgroundColor: C.teal, borderRadius: 3 }
+    ]
+  },
+  options: { responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: true, position: 'top', labels: { color: C.text, font:{size:11}, boxWidth:10, padding:14 } } },
+    scales: {
+      x: { stacked: false, ticks: { color: C.text, font:{size:11} }, grid: {display:false} },
+      y: { ticks: { color: C.text, font:{size:11} }, grid: {color:C.grid} }
+    }
+  }
+});
+
+// Cross Revenue categorías
+new Chart(document.getElementById('crossCats'), {
+  type: 'bar',
+  data: {
+    labels: ['(not set)','Tienda','New In','Fiesta','Last Chance','Haute Couture'],
+    datasets: [{ data: [3412,3191,1040,909,280,0], backgroundColor: [C.red, C.blue, C.blueL, C.blueL, C.blueL, C.gray], borderRadius: 4 }]
+  },
+  options: { ...baseOpts(),
+    scales: {
+      x: { ticks: { color: C.text, font:{size:11} }, grid: {display:false} },
+      y: { ticks: { color: C.text, font:{size:11}, callback: v => '$'+v+'k' }, grid: {color:C.grid} }
+    }
+  }
+});
+</script>
+</body>
+</html>
